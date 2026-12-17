@@ -26,7 +26,7 @@ def build(day: int, sender: str, to: list[str], run_url: str = "") -> EmailMessa
         if s["slug"] == "rtl" and s["metrics"].get("used_reference_rtl"):
             warn.append("- ⚠️ RTL：LLM 版本未通過驗證，已改用參考 RTL（後續所有結果都是參考 RTL 的）")
     body = [f"IC 兩天 RTL→GDSII 流程 — Day {day}", "", status_table(st), "",
-            "圖例：✅ 工具實際執行且由程式判定　🟡 部分/近似　🧮 模型（非實測）　📝 計畫　⏭️ 略過", "",
+            "圖例：✅ 工具實際執行且由程式判定 🟡 部分/近似 🧮 模型（非實測） 📝 計畫 ⏭️ 略過", "",
             "需要注意：" if warn else "沒有失敗或略過的階段。", *warn, "",
             f"LLM token 使用：{tok if tok is not None else '—'}", "",
             "誠實聲明：開源 sky130 展示流程，不是正式 tape-out；DFT 為隨機圖樣近似；Silicon 階段無實測資料。"]
@@ -83,7 +83,7 @@ def mail(day: int, dry: bool = False) -> int:
             f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/"
             f"{os.environ.get('GITHUB_REPOSITORY', '')}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
         )
-    sender = os.environ.get("MAIL_FROM") or user or "agent@example.com"
+    sender = os.environ.get("MAIL_FROM") or os.environ.get("SMTP_USER") or "agent@example.com"
     msg = build(day, sender, to, run)
     if dry:
         print(msg["Subject"], [p.get_filename() for p in msg.iter_attachments()])
@@ -91,4 +91,3 @@ def mail(day: int, dry: bool = False) -> int:
     send(msg)
     print(f"已寄出：{msg['Subject']}")
     return 0
-
