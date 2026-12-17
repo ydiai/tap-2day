@@ -1,0 +1,30 @@
+# 兩天 RTL→GDSII 展示專案（開源 sky130；非任何晶圓廠的正式 tape-out）
+design:
+  name: sar_ctrl
+  title: "8-bit SAR ADC 數位控制器（SAR logic）"
+  clock_period_ns: 20          # 50 MHz
+  pdk: sky130A
+  vdd: 1.8
+  fallback_to_reference_rtl: true   # LLM 寫的 RTL 通不過黃金 testbench 時，改用參考 RTL，並在所有文件中標註
+contract:                        # 固定介面與行為（LLM 的 RTL 必須遵守；黃金 testbench 依此驗證）
+  ports: |
+    input  wire       clk
+    input  wire       rst_n     // 非同步低有效 reset
+    input  wire       start     // 1-cycle pulse：開始一次轉換
+    input  wire       cmp       // 比較器輸出：1 表示 Vin >= Vdac
+    output reg  [7:0] dac       // 送往電容式 DAC 的試探碼
+    output reg  [7:0] result    // 轉換結果，done=1 時有效
+    output reg        busy      // 轉換中為 1
+    output reg        done      // 1-cycle pulse，表示 result 有效
+  behavior: |
+    二元搜尋：start 後 dac 先設 8'h80；每個 bit 先經 1 個 settle cycle 再於下一 cycle 依 cmp 決定保留或清除該 bit，
+    然後試探下一個較低位元；8 個 bit 完成後 result=最終 dac，done 拉高 1 cycle，busy 回 0。
+    cmp=1 表示 Vin>=Vdac（保留該 bit）。若 vin_code 為 0..255 的理想輸入，result 必須等於 vin_code。
+    轉換延遲（start 之後到 done）不得超過 20 個 clock。reset 必須能中途中止轉換並回到 idle。
+    只能用可合成的 Verilog-2001 子集；不得有 initial、#delay、$系統任務。
+budget:                          # Groq 免費層 TPD=200k（組織共用）；其他排程請在這兩天暫停
+  day1_tokens: 110000
+  day2_tokens: 50000
+yield_model:
+  d0_per_cm2: [0.05, 0.1, 0.3]   # 假設缺陷密度（非實測）
+  wafer_mm: 200

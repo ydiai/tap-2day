@@ -1,0 +1,104 @@
+name: "兩天 RTL→GDSII（Day1 文件/驗證/合成 → Day2 DFT/P&R/Sign-off/GDSII）+ Email"
+
+on:
+  schedule:
+    - cron: "30 0 * * *"      # 台北 08:30 每天；auto 模式：第一次跑 Day1、隔天跑 Day2、之後不再動作
+  workflow_dispatch:
+    inputs:
+      cmd:  {description: "auto / day1 / day2", required: false, default: "auto"}
+      date: {description: "YYYY-MM-DD（空白=今天，台北時間）", required: false}
+      mock: {description: "Dry-run：不呼叫 LLM、不跑 OpenLane", type: boolean, default: false}
+      same_day: {description: "允許 Day1 與 Day2 同一天連跑", type: boolean, default: false}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ic-2day
+  cancel-in-progress: false
+
+env:
+  TZ: Asia/Taipei
+  IC_MODEL: ${{ vars.IC_MODEL || 'openai/gpt-oss-120b' }}
+  IC_MIN_INTERVAL: ${{ vars.IC_MIN_INTERVAL || '20' }}
+
+jobs:
+  flow:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - name: Base tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q yosys verilator iverilog ngspice g++ make
+          pip install -r requirements.txt
+      - name: Self-test (mock, 不需要 API key)
+        run: python -m pytest -q
+      - name: Decide which day to run
+        id: plan
+        env:
+          IN_CMD: ${{ inputs.cmd }}
+          IN_DATE: ${{ inputs.date }}
+          IN_SAME: ${{ inputs.same_day }}
+        run: |
+          if [ "$IN_SAME" = "true" ]; then export ALLOW_SAME_DAY=1; echo "ALLOW_SAME_DAY=1" >> "$GITHUB_ENV"; fi
+          args=()
+          [ -n "$IN_DATE" ] && args+=(--date "$IN_DATE")
+          case "${IN_CMD:-auto}" in
+            day1) echo "day=1" >> "$GITHUB_OUTPUT" ;;
+            day2) echo "day=2" >> "$GITHUB_OUTPUT" ;;
+            *)    python -m icflow auto --plan "${args[@]}" ;;
+          esac
+      - name: Free disk + install OpenLane 2 (Day 2 only)
+        if: steps.plan.outputs.day == '2'
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL || true
+          df -h / | tail -1
+          pip install openlane
+      - uses: actions/cache@v4
+        if: steps.plan.outputs.day == '2'
+        with:
+          path: ~/.ciel
+          key: ciel-sky130-${{ runner.os }}
+      - name: Run the day
+        id: run
+        if: steps.plan.outputs.day != '0' && steps.plan.outputs.day != ''
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          IN_MOCK: ${{ inputs.mock }}
+          IN_DATE: ${{ inputs.date }}
+          DAY: ${{ steps.plan.outputs.day }}
+        run: |
+          args=(day$DAY)
+          [ -n "$IN_DATE" ] && args+=(--date "$IN_DATE")
+          [ "$IN_MOCK" = "true" ] && args+=(--mock)
+          python -m icflow "${args[@]}"
+      - name: Commit deliverables
+        if: steps.plan.outputs.day != '0' && steps.plan.outputs.day != ''
+        run: |
+          git config user.name "ic-flow[bot]"
+          git config user.email "ic-flow@users.noreply.github.com"
+          git add -A deliverables work state
+          git diff --cached --quiet && exit 0
+          git commit -m "ic-flow: Day ${{ steps.plan.outputs.day }} 交付文件"
+          for i in 1 2 3; do git pull --rebase -q && git push && break || sleep 5; done
+      - name: Email deliverables
+        if: steps.plan.outputs.day != '0' && steps.plan.outputs.day != ''
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          DAY: ${{ steps.plan.outputs.day }}
+        run: python -m icflow mail --day "$DAY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deliverables
+          path: deliverables/
+          retention-days: 14
