@@ -1,0 +1,20 @@
+{
+  "num": 8,
+  "slug": "dft",
+  "title": "DFT（Scan / ATPG Report）",
+  "day": 2,
+  "status": "PARTIAL",
+  "tool": "faultsim（自製）",
+  "summary": "隨機圖樣 stuck-at 覆蓋 100.0%（174 故障）；無真 ATPG/scan 插入",
+  "docs": [
+    "Scan_ATPG_Report.md"
+  ],
+  "metrics": {
+    "faults": 174,
+    "detected": 174,
+    "coverage_pct": 100.0,
+    "flops": 23,
+    "scan_test_cycles_est": 1583
+  },
+  "notes": []
+}

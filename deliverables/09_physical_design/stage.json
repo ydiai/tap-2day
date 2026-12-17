@@ -1,0 +1,14 @@
+{
+  "num": 9,
+  "slug": "physical_design",
+  "title": "Physical Design（Floorplan、P&R Report）",
+  "day": 2,
+  "status": "FAIL",
+  "tool": "OpenLane",
+  "summary": "OpenLane 未產生 metrics（rc=1）；見 openlane_log_tail.txt",
+  "docs": [
+    "openlane_log_tail.txt"
+  ],
+  "metrics": {},
+  "notes": []
+}

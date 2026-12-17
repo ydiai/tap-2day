@@ -1,0 +1,16 @@
+2.3.10: Pulling from efabless/openlane2
+dafbd6f6db0c: Pulling fs layer
+494956ed06d6: Pulling fs layer
+494956ed06d6: Download complete
+dafbd6f6db0c: Verifying Checksum
+dafbd6f6db0c: Download complete
+dafbd6f6db0c: Pull complete
+494956ed06d6: Pull complete
+Digest: sha256:37c3bd4ea0534a276cb2deb88d601044857bad2807b9bc5b36efe9d02c62624e
+Status: Downloaded newer image for ghcr.io/efabless/openlane2:2.3.10
+ghcr.io/efabless/openlane2:2.3.10
+[07:02:28] WARNING  DISPLAY environment variable not set. GUI    container.py:54
+                    features will not be available.                             
+[07:02:28] INFO     Running containerized command:              container.py:261
+Failed to get Nix info: [Errno 2] No such file or directory: 'nix'
+the input device is not a TTY

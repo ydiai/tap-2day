@@ -1,0 +1,8 @@
+{
+  "DESIGN_NAME": "sar_ctrl",
+  "VERILOG_FILES": "dir::src/sar_ctrl.v",
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 20,
+  "PDK": "sky130A",
+  "FP_CORE_UTIL": 35
+}

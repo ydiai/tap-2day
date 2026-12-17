@@ -1,0 +1,14 @@
+{
+  "num": 11,
+  "slug": "tapeout",
+  "title": "Tape-out（GDSII、Tape-out Checklist）",
+  "day": 2,
+  "status": "SKIPPED",
+  "tool": "—",
+  "summary": "沒有 GDSII",
+  "docs": [
+    "Tape-out_Checklist.md"
+  ],
+  "metrics": {},
+  "notes": []
+}

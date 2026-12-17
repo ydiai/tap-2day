@@ -1,0 +1,12 @@
+{
+  "num": 10,
+  "slug": "signoff",
+  "title": "Sign-off（STA、DRC、LVS、IR/EM Report）",
+  "day": 2,
+  "status": "SKIPPED",
+  "tool": "—",
+  "summary": "沒有 OpenLane run",
+  "docs": [],
+  "metrics": {},
+  "notes": []
+}
