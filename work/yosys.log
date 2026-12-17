@@ -692,6 +692,6 @@ Removed 0 unused cells and 111 unused wires.
 7.2. Executing DEMUXMAP pass.
 Dumping module `\sar_ctrl'.
 
-End of script. Logfile hash: 167ff513af, CPU: user 0.10s system 0.00s, MEM: 45.12 MB peak
+End of script. Logfile hash: 167ff513af, CPU: user 0.09s system 0.00s, MEM: 44.95 MB peak
 Yosys 0.33 (git sha1 2584903a060)
-Time spent: 47% 2x abc (0 sec), 14% 20x opt_expr (0 sec), ...
+Time spent: 52% 2x abc (0 sec), 12% 20x opt_expr (0 sec), ...

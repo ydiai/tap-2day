@@ -12,89 +12,69 @@ output reg        busy      // 轉換中為 1
 output reg        done      // 1-cycle pulse，表示 result 有效
 ```
 
-# Design Specification – SAR ADC 數位控制器 **sar_ctrl**  
-*PDK: sky130A* *Clock period: 20 ns* *Verilog‑2001 (可合成)*  
+# Design Specification – 8‑bit SAR ADC 數位控制器 **(module `sar_ctrl`)**  
+**PDK**: sky130A **Clock**: 20 ns (50 MHz) **語言**: Verilog‑2001 (合成子集)  
 
 ---
 
 ## 1. 功能規格 (Functional Specification)
 
-| 功能項目 | 說明 |
-|---------|------|
-| **啟動** | `start` 為 1‑cycle 脈衝，於 `busy = 0` 時接受，觸發一次 8‑bit SAR 轉換。 |
-| **DAC 試探碼產生** | 轉換開始時 `dac ≤ 8'h80` (MSB = 1)。之後每個位元依序 **settle‑1**、**compare‑1** 兩個時脈週期完成：<br>1️⃣ settle：保持當前 `dac`，等待電容式 DAC 穩定。<br>2️⃣ compare：根據 `cmp` (1 → 保留該位元，0 → 清除該位元) 更新 `dac`，並將下一較低位元設為 1 以供下次試探。 |
-| **結果輸出** | 第 8 個位元完成後，`result ← dac`，同時產生 `done` 為 1‑cycle 脈衝，`busy ← 0`。 |
-| **理想行為** | 若輸入電壓對應的理想碼 `Vin_code` 為 0‥255，則 `result = Vin_code`（在理想比較器 `cmp` 無雜訊的前提下）。 |
-| **時脈** | 所有同步邏輯均在正向 `clk` 上升緣觸發。 |
+| 編號 | 功能說明 | 輸入 | 輸出 | 其他條件 |
+|------|----------|------|------|----------|
+| **FUNC‑001** | 於 `start` 1‑cycle 脈衝觸發一次 8‑bit SAR 轉換 | `clk`, `rst_n`, `start` (1‑cycle) | `busy`=1, `dac` 先設 `8'h80` | `start` 必須在 `busy=0` 時有效，否則視為錯誤 (見 ERR‑001) |
+| **FUNC‑002** | 二元搜尋 (MSB→LSB) 逐位決定 DAC 試探碼 | `cmp` (比較器結果) | 每位決定後更新 `dac` | 每位操作前必須有 **1 個 settle cycle** |
+| **FUNC‑003** | 完成 8 位搜尋後，將最終 `dac` 內容送至 `result`，產生 `done` 脈衝 | – | `result` = 最終 `dac`、`done`=1 (1‑cycle) | `busy` 於 `done` 同時回到 0 |
+| **FUNC‑004** | 在 `rst_n = 0` 時，立即將所有暫存器清零，回到 idle 狀態 | `rst_n` (非同步低有效) | `dac`=`0`, `result`=`0`, `busy`=`0`, `done`=`0` | 任何進行中的轉換必被中止 (見 RESET‑001) |
+| **FUNC‑005** | 若 `Vin` 為理想 0‒255 之整數電壓碼 (`vin_code`)，則 `result` 必須等於 `vin_code` | `cmp` 依 `Vin` 與 `Vdac` 變化 | `result` = `vin_code` | 只在理想模型下驗證，實際電路需考慮雜訊與非理想性 (待確認) |
 
 ---
 
 ## 2. 時序規格 (Timing Specification)
 
-| 時序項目 | 約束條件 | 備註 |
-|----------|----------|------|
-| **Clock period** | 20 ns | 依 sky130A 標準時脈 |
-| **Start‑to‑Done latency** | ≤ 20 cycles (≤ 400 ns) | 包含 1‑cycle `start`、8×(settle+compare) = 16 cycles + 2 cycles收尾 |
-| **settle cycle** | 1 cycle (20 ns) | `dac` 於此週期保持不變 |
-| **compare cycle** | 1 cycle (20 ns) | `cmp` 必須在此週期有效，且在同一上升緣更新 `dac` |
-| **busy** | `busy = 1` 從 `start` 之上升緣至 `done` 之下降緣 | `busy` 於 `done` 產生同一週期內拉低 |
-| **done** | 1‑cycle 脈衝，位於第 20 個時脈週期的上升緣 | `result` 於同一週期內有效 |
+| 編號 | 時序描述 | 時間/週期 | 限制條件 |
+|------|----------|-----------|----------|
+| **TIM‑001** | `start` 脈衝到 `busy` 變為 1 | ≤ 1 clk (同步) | `busy` 在 `start` 之後的同一個正緣立刻置 1 |
+| **TIM‑002** | 每位搜尋的 **settle cycle** 時間 | 1 clk | `dac` 變更後必須保持 1 clk 讓電容式 DAC 穩定 |
+| **TIM‑003** | 每位的 **decision cycle** (根據 `cmp` 更新 `dac`) | 1 clk | `cmp` 必須在 settle cycle 結束後的正緣提供有效值 |
+| **TIM‑004** | 完成 8 位搜尋後 `done` 脈衝寬度 | 1 clk | `done` 於第 8 位 decision 後的下一個正緣拉高，持續 1 clk |
+| **TIM‑005** | **最大轉換延遲**：`start` → `done` ≤ 20 clk | ≤ 20 clk | 包含 1 clk `busy` 置位 + 8 × (settle + decision) + 1 clk `done` = 1 + 8×2 + 1 = **18 clk**，滿足 ≤20 的規範 |
+| **TIM‑006** | `rst_n` 低電平到所有暫存器清零的延遲 | ≤ 1 clk (非同步) | 只要 `rst_n` 下降沿被偵測，即刻清除所有寄存器 |
 
-> **時序圖（文字版）**  
-
-```
-clk:   ──┐┌─┐┌─┐┌─┐…┌─┐┌─┐┌─┐
-start:      ──►───
-busy:   ──►──────────────────────►───
-settle: ──►─S─►─S─► … (8 次)
-compare:──►─C─►─C─► … (8 次)
-done:   ────────►─►
-result: ────────►─► (與 done 同週期)
-```
+> **備註**：若未來加入時脈抖動或多相時鐘，`settle` 時間可能需要重新評估，屆時以 **待確認** 標示。
 
 ---
 
 ## 3. Reset 行為 (Reset Behaviour)
 
-| 條件 | 行為 |
-|------|------|
-| **非同步低有效 reset (`rst_n = 0`)** | 立即將 `busy ← 0`、`done ← 0`、`dac ← 0`、`result ← 0`，並將內部狀態機回到 **IDLE**。若 reset 發生於轉換過程中，該次轉換被 **中止**，不產生 `done`。 |
-| **同步 release (`rst_n` 從 0 → 1)** | 下一個正向 `clk` 仍保持 IDLE，等待 `start`。 |
+| 編號 | 行為說明 | 觸發條件 | 結果 |
+|------|----------|----------|------|
+| **RESET‑001** | 中途中止轉換 | `rst_n` 由高變低，且 `busy=1` | 立即將 `dac`, `result` 皆清 0，`busy`=0，`done`=0，回到 idle |
+| **RESET‑002** | 正常復位 | `rst_n` 低電平持續任意時間 | 同上，且在 `rst_n` 重新拉高後，控制器保持 idle，等待下一次 `start` |
+| **RESET‑003** | 解除復位後的同步化 | `rst_n` 從低拉高 | 所有暫存器在下一個正緣同步釋放，確保不產生毛刺 |
 
 ---
 
 ## 4. 邊界條件與錯誤處理 (Boundary Conditions & Error Handling)
 
-| 條件 | 預期行為 | 需求編號 |
-|------|----------|----------|
-| **Start 於 busy = 1 時** | 忽略 `start`，保持目前轉換不變；`busy`、`result`、`done` 不受影響。 | **REQ-001** |
-| **Reset 於 busy = 1 時** | 立即中止轉換，`busy ← 0`、`done ← 0`、`result ← 0`，內部計數器清零。 | **REQ-002** |
-| **Start 與 Reset 同時** (`rst_n = 0` 且 `start = 1`) | Reset 優先，行為同上。 | **REQ-003** |
-| **cmp 未在 compare 週期提供有效值** | 若 `cmp` 在 compare 週期保持不變，控制器仍依當前值更新 `dac`（視為 0 或 1），不會產生鎖死；此為 **功能容錯**，但在驗證時必須檢查。 | **REQ-004** |
-| **Vin_code = 0 或 255** | 仍須在 ≤20 cycles 完成，`result` 必須分別為 0x00、0xFF。 | **REQ-005** |
-| **多次連續 start 脈衝** | 只接受第一個脈衝，後續脈衝在 busy 期間被抹除。 | **REQ-006** |
+| 編號 | 條件 | 處理方式 | 產生的訊號 |
+|------|------|----------|------------|
+| **ERR‑001** | `start` 在 `busy=1` 時被觸發 | 忽略此 `start`，保持當前轉換流程不變 | 無額外訊號；若需要偵測，可在驗證階段觀察 `busy` 與 `start` 同時為 1 的情形 |
+| **ERR‑002** | `start` 脈衝寬度 > 1 clk (例如持續高) | 只在第一個正緣視為有效，之後的高電平被視為噪聲 | 同上 |
+| **ERR‑003** | `cmp` 在 settle cycle內變化 (即在 `dac` 尚未穩定時) | 只在 decision cycle的正緣取樣 `cmp`，因此變化不會影響結果 | 無 |
+| **ERR‑004** | `rst_n` 在 `done` 脈衝產生同時下降 | 依照 **RESET‑001** 處理，`done` 會被清除，`busy`=0，結果不保留 | `done` 可能被抑制，驗證時需檢查 `done` 與 `rst_n` 同時低的情況 |
+| **ERR‑005** | `Vin` 超出 0‒255 範圍（理想模型外） | 仍執行二元搜尋，最終 `result` 為 8‑bit 飽和值 (0 或 255) | 依實際硬體特性決定，暫標為 **待確認** |
 
 ---
 
-## 5. 可驗證性需求 (Verifiability Requirements)
+## 5. 可驗證性需求 (Verification Requirements)
 
-| 編號 | 需求描述 | 驗證方式 |
-|------|----------|----------|
-| **REQ-001** | `start` 於 `busy=1` 時被忽略，`busy`、`done` 不變。 | 在 testbench 中於 busy 期間送出 `start`，觀察 5 個時脈內 `busy`、`done` 是否保持不變。 |
-| **REQ-002** | Reset 在轉換中途能立即中止，`busy` 於同一上升緣回到 0，且不產生 `done`。 | 在第 5 個 compare 週期內斷言 `rst_n=0`，檢查 `busy`、`done`、`result` 於下個時脈的值。 |
-| **REQ-003** | Reset 與 Start 同時出現時，Reset 優先。 | 同時驅動 `rst_n=0`、`start=1`，確認 `busy=0`、`result=0`。 |
-| **REQ-004** | 若 `cmp` 在 compare 週期未變，控制器仍正常前進。 | 在特定 compare 週期將 `cmp` 固定為 0，觀察 `dac` 仍按預期清除該位元。 |
-| **REQ-005** | 端點碼 0x00、0xFF 於 ≤20 cycles 完成且正確。 | 以 `cmp` 產生全 0 或全 1 的比較序列，驗證 `result` 與預期相符且 `done` 產生於第 20 個時脈。 |
-| **REQ-006** | 連續 `start` 脈衝不會觸發多次轉換。 | 在 `busy=0` 時送出兩個相鄰的 `start`，確認只產生一次 `done`。 |
-| **REQ-007** | **Start‑to‑Done latency ≤ 20 cycles**。 | 計算從 `start` 上升緣到 `done` 上升緣的時脈差，必須 ≤20。 |
-| **REQ-008** | **所有同步訊號在正向 `clk` 上升緣更新**。 | 在 waveform 中檢查 `dac`、`result`、`busy`、`done` 的變化點。 |
-| **REQ-009** | **非同步 reset 低電平即時生效**。 | 在任意時刻將 `rst_n` 拉低，觀察 `busy`、`done` 於同一時脈立即變為 0。 |
+每一條需求皆以 **REQ‑xxx** 編號，方便在 Test Plan 中對應。
 
-> **備註**：若在實際驗證中發現額外的時序邊緣或功耗限制，請於驗證報告中以 **待確認** 標示，並於後續設計迭代中補足。
-
----
-
-## 6. 參考實作限制
-
-| 限制項目 | 說明 |
-|
+| 編號 | 需求描述 | 驗證方式 | 相關功能/時序 |
+|------|----------|----------|---------------|
+| **REQ‑001** | `start` 只能在 `busy=0` 時接受，若在 `busy=1` 時出現則被忽略 | 產生 `start` 同時 `busy=1` 的隨機測試向量，觀察 `busy`、`dac`、`result` 是否保持不變 | FUNC‑001、ERR‑001 |
+| **REQ‑002** | 轉換延遲不超過 20 個時鐘週期 | 計算 `done` 與 `start` 之間的週期數，使用 assertion `assert (done_cycle - start_cycle <= 20)` | TIM‑005 |
+| **REQ‑003** | 每位搜尋必須有 1 clk settle + 1 clk decision | 觀測 `dac` 變化與 `cmp` 取樣時序，使用 waveform 檢查 `dac` 持續 1 clk 後才根據 `cmp` 更新 | TIM‑002、TIM‑003 |
+| **REQ‑004** | `rst_n` 低電平時所有暫存器立即清零，且 `busy`=0 | 在任意時刻拉低 `rst_n`，使用 assertion `assert (busy == 0 && dac == 8'b0 && result == 8'b0)` | RESET‑001、RESET‑002 |
+| **REQ‑005** | `done` 為 1‑cycle 脈衝，且在 `busy` 下降同時產生 | 觀測 `done` 與 `busy` 的波形，確認 `done` 只在 `busy` 從 1→0 的那個週期為 1 | FUNC‑003、TIM‑004 |
+| **REQ‑006** | 理想輸入 `vin_code` (0‒255) 時，`result` 必須等於 `vin_code` | 以模型產生 256 種 `Vin` 對應的 `cmp` 序列，
