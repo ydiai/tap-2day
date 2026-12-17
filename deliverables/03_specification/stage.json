@@ -1,0 +1,14 @@
+{
+  "num": 3,
+  "slug": "specification",
+  "title": "Specification（Design Specification）",
+  "day": 1,
+  "status": "PASS",
+  "tool": "LLM",
+  "summary": "設計規格（LLM 撰寫；介面表由程式帶入）",
+  "docs": [
+    "Design_Specification.md"
+  ],
+  "metrics": {},
+  "notes": []
+}

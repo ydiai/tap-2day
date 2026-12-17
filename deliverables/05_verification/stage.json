@@ -1,0 +1,21 @@
+{
+  "num": 5,
+  "slug": "verification",
+  "title": "Verification（Test Plan、Coverage Report）",
+  "day": 1,
+  "status": "PASS",
+  "tool": "Verilator",
+  "summary": "黃金 TB 全過；覆蓋率 94.0%",
+  "docs": [
+    "Test_Plan.md",
+    "Coverage_Report.md",
+    "sar_ctrl.annotated.v"
+  ],
+  "metrics": {
+    "coverage_pct": 94.0,
+    "codes_tested": 257,
+    "mismatches": 0,
+    "latency_cycles": 17
+  },
+  "notes": []
+}

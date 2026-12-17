@@ -1,0 +1,10 @@
+{
+  "used_reference_rtl": true,
+  "lint_errors": 0,
+  "lint_warnings": 0,
+  "golden": {
+    "codes_tested": 257,
+    "mismatches": 0,
+    "latency_cycles": 17
+  }
+}

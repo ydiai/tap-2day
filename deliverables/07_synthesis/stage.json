@@ -1,0 +1,18 @@
+{
+  "num": 7,
+  "slug": "synthesis",
+  "title": "Synthesis（Synthesis Report）",
+  "day": 1,
+  "status": "PASS",
+  "tool": "Yosys",
+  "summary": "cells=85，flops=23（通用閘庫）",
+  "docs": [
+    "Synthesis_Report.md",
+    "netlist_generic.v"
+  ],
+  "metrics": {
+    "cells": 85,
+    "flops": 23
+  },
+  "notes": []
+}

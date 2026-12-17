@@ -1,0 +1,15 @@
+{
+  "num": 1,
+  "slug": "planning",
+  "title": "Planning（PRD、Project Schedule）",
+  "day": 1,
+  "status": "PASS",
+  "tool": "LLM",
+  "summary": "PRD（LLM）+ 兩天時程（程式）",
+  "docs": [
+    "PRD.md",
+    "Project_Schedule.md"
+  ],
+  "metrics": {},
+  "notes": []
+}

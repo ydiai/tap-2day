@@ -1,0 +1,14 @@
+{
+  "num": 2,
+  "slug": "architecture",
+  "title": "Architecture（Architecture Document）",
+  "day": 1,
+  "status": "PASS",
+  "tool": "LLM",
+  "summary": "架構文件（LLM 撰寫）",
+  "docs": [
+    "Architecture.md"
+  ],
+  "metrics": {},
+  "notes": []
+}

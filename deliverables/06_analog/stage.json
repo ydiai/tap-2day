@@ -1,0 +1,19 @@
+{
+  "num": 6,
+  "slug": "analog",
+  "title": "Analog（Schematic、SPICE Report）",
+  "day": 1,
+  "status": "PARTIAL",
+  "tool": "ngspice",
+  "summary": "部分量測未達標/未取得；見報告",
+  "docs": [
+    "cdac_schematic_netlist.sp",
+    "Schematic.md",
+    "SPICE_Report.md"
+  ],
+  "metrics": {
+    "lsb_mv": null,
+    "settle_ns": null
+  },
+  "notes": []
+}

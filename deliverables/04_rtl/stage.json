@@ -1,0 +1,24 @@
+{
+  "num": 4,
+  "slug": "rtl",
+  "title": "RTL（RTL Source、Lint Report）",
+  "day": 1,
+  "status": "PARTIAL",
+  "tool": "Verilator+iverilog",
+  "summary": "⚠️ LLM RTL 未通過，已改用參考 RTL；lint warnings=0，黃金 TB 0 mismatch，延遲 17 cycles",
+  "docs": [
+    "sar_ctrl.v",
+    "Lint_Report.md"
+  ],
+  "metrics": {
+    "used_reference_rtl": true,
+    "lint_errors": 0,
+    "lint_warnings": 0,
+    "golden": {
+      "codes_tested": 257,
+      "mismatches": 0,
+      "latency_cycles": 17
+    }
+  },
+  "notes": []
+}
