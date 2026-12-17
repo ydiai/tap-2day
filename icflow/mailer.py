@@ -59,28 +59,36 @@ def build(day: int, sender: str, to: list[str], run_url: str = "") -> EmailMessa
 
 
 def send(msg: EmailMessage) -> None:
-    host, port = os.environ["SMTP_HOST"], int(os.environ.get("SMTP_PORT", "465"))
+    user = os.environ["SMTP_USER"]
+    password = os.environ["SMTP_PASS"]
     ctx = ssl.create_default_context()
-    if port == 465:
-        with smtplib.SMTP_SSL(host, port, context=ctx, timeout=60) as s:
-            s.login(os.environ["SMTP_USER"], os.environ["SMTP_PASS"]); s.send_message(msg)
-    else:
-        with smtplib.SMTP(host, port, timeout=60) as s:
-            s.starttls(context=ctx); s.login(os.environ["SMTP_USER"], os.environ["SMTP_PASS"]); s.send_message(msg)
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ctx, timeout=60) as s:
+        s.login(user, password)
+        s.send_message(msg)
 
 
 def mail(day: int, dry: bool = False) -> int:
-    miss = [k for k in ("SMTP_HOST", "SMTP_USER", "SMTP_PASS", "MAIL_TO") if not os.environ.get(k)]
+    miss = [k for k in ("SMTP_USER", "SMTP_PASS", "MAIL_TO") if not os.environ.get(k)]
     if miss and not dry:
         print(f"::warning::缺少 {', '.join(miss)}，略過寄信")
         return 0
-    to = [x.strip() for x in os.environ.get("MAIL_TO", "me@example.com").replace(";", ",").split(",") if x.strip()]
+    to = [
+        x.strip()
+        for x in os.environ.get("MAIL_TO", "").replace(";", ",").split(",")
+        if x.strip()
+    ]
     run = ""
     if os.environ.get("GITHUB_RUN_ID"):
-        run = f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/{os.environ.get('GITHUB_REPOSITORY', '')}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
-    msg = build(day, os.environ.get("MAIL_FROM") or os.environ.get("SMTP_USER", "agent@example.com"), to, run)
+        run = (
+            f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/"
+            f"{os.environ.get('GITHUB_REPOSITORY', '')}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+        )
+    sender = os.environ.get("MAIL_FROM") or user or "agent@example.com"
+    msg = build(day, sender, to, run)
     if dry:
-        print(msg["Subject"], [p.get_filename() for p in msg.iter_attachments()]); return 0
+        print(msg["Subject"], [p.get_filename() for p in msg.iter_attachments()])
+        return 0
     send(msg)
     print(f"已寄出：{msg['Subject']}")
     return 0
+
