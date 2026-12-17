@@ -96,9 +96,20 @@ jobs:
           MAIL_FROM: ${{ secrets.MAIL_FROM }}
           DAY: ${{ steps.plan.outputs.day }}
         run: python -m icflow mail --day "$DAY"
+      - name: Resolve artifact date
+        id: artifact_date
+        if: always()
+        env:
+          IN_DATE: ${{ inputs.date }}
+        run: |
+          if [ -n "$IN_DATE" ]; then
+            echo "date=$IN_DATE" >> "$GITHUB_OUTPUT"
+          else
+            echo "date=$(date +'%Y-%m-%d')" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: deliverables
+          name: deliverables-${{ steps.artifact_date.outputs.date }}
           path: deliverables/
           retention-days: 14
